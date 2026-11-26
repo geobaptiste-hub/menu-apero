@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Apéro">
+<title>Menu apéro</title>
+<style>
+:root{--bg:#11253a;--bg2:#1b3550;--card:#fff;--fg:#fff;--ink:#15212e;--ac:#ffb703;--mut:#9db3c9;--ok:#2fbf71;--ko:#e5484d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--fg);font-family:"Avenir Next","Trebuchet MS",system-ui,sans-serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+header{display:flex;align-items:center;gap:12px;padding:14px 18px}
+header h1{flex:1;margin:0;font-size:clamp(20px,3.4vw,32px);font-weight:800}
+header small{display:block;font-size:14px;font-weight:500;color:var(--mut)}
+.ib{background:var(--bg2);color:var(--fg);border:0;border-radius:14px;min-width:48px;height:48px;font-size:22px;cursor:pointer}
+main{flex:1;overflow:auto;padding:6px 18px 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}}
+.tile{position:relative;background:var(--card);color:var(--ink);border-radius:20px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;box-shadow:0 4px 0 rgba(0,0,0,.25);transition:transform .08s}
+.tile:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.tile img,.tile .ph{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.ph{background:var(--ac);display:grid;place-items:center;font-size:56px;font-weight:800;color:var(--ink)}
+.tile span{padding:12px 10px;text-align:center;font-weight:700;font-size:clamp(16px,2.4vw,22px)}
+.tile.add{background:transparent;color:var(--ac);border:3px dashed var(--ac);box-shadow:none;justify-content:center;align-items:center;min-height:150px;font-size:20px;font-weight:700}
+.tb{position:absolute;top:8px;right:8px;display:flex;gap:6px}
+.tb button{width:40px;height:40px;border-radius:12px;border:0;font-size:18px;background:rgba(255,255,255,.92);cursor:pointer}
+.sel{max-width:380px;margin:10px auto}
+.sel .tile{cursor:default}
+.hint{color:var(--mut);margin:4px 0 14px;font-size:16px}
+.crumb{color:var(--ac);font-weight:700;margin:2px 0 12px;font-size:16px}
+footer{display:flex;gap:12px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:var(--bg2)}
+.btn{flex:1;border:0;border-radius:16px;padding:18px 10px;font-size:clamp(16px,2.4vw,21px);font-weight:800;cursor:pointer;font-family:inherit}
+.btn.v{background:var(--ac);color:var(--ink)}
+.btn.c{background:var(--ok);color:#06210f}
+.btn.g{background:transparent;color:var(--fg);border:2px solid var(--mut)}
+.btn.d{background:var(--ko);color:#fff}
+.btn:disabled{opacity:.35}
+.row{background:var(--bg2);border-radius:16px;padding:14px 16px;margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row b{display:block;font-size:18px}
+.row div{flex:1;min-width:180px;color:var(--mut)}
+.row .btn{flex:none;padding:12px 16px;font-size:16px}
+.box{background:var(--bg2);border-radius:16px;padding:16px;margin-top:22px}
+.box h2{margin:0 0 10px;font-size:20px}
+input[type=text]{width:100%;padding:14px;border-radius:12px;border:2px solid var(--mut);background:var(--bg);color:var(--fg);font-size:18px;font-family:inherit}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.acts .btn{flex:1 1 140px;padding:14px 10px;font-size:16px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:grid;place-items:center;padding:18px;z-index:5}
+.modal>div{background:var(--bg2);border-radius:20px;padding:20px;width:min(440px,100%);max-height:100%;overflow:auto}
+.modal img{width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin-top:10px}
+.modal label{display:block;margin:14px 0 6px;color:var(--mut)}
+.toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--fg);color:var(--ink);padding:12px 20px;border-radius:30px;font-weight:700;z-index:9}
+.center{text-align:center;padding:50px 10px}
+.center h2{font-size:30px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const K='menu-apero-v1';
+const uid=()=>Math.random().toString(36).slice(2,9);
+const E=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const mk=(t,ch=[])=>({id:uid(),title:t,img:'',children:ch});
+const seed=()=>({topic:'',root:[
+ mk('Bières',[mk('Blonde'),mk('Brune'),mk('IPA')]),
+ mk('Alcools',[mk('Pastis',[mk('Avec glaçons'),mk('Sans glaçons')]),mk('Vin rouge'),mk('Vin blanc')]),
+ mk('Sans alcool',[mk('Coca',[mk('Frais'),mk('Avec verre')]),mk("Jus d'orange",[mk('Frais'),mk('Avec verre')]),mk('Eau',[mk('Plate'),mk('Gazeuse')])]),
+ mk('Accompagnements',[mk('Cacahuètes'),mk('Chips'),mk('Olives')])]});
+let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!S||!S.root)S=seed();
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){alert("Stockage plein : supprimez des photos ou exportez une sauvegarde.")}};
+
+let view='menu',path=[],sp=[],orders=[],person=1,form=null,msg='';
+const nodeAt=p=>{let n={children:S.root};for(const id of p)n=n.children.find(c=>c.id===id);return n};
+const titles=p=>{let n={children:S.root};return p.map(id=>{n=n.children.find(c=>c.id===id);return n.title})};
+const tile=(n,extra='')=>`<div class="tile" data-a="open" data-id="${n.id}">${n.img?`<img src="${n.img}" alt="">`:`<div class="ph">${E((n.title[0]||'?').toUpperCase())}</div>`}<span>${E(n.title)}</span>${extra}</div>`;
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
+
+function footer(){
+ const n=orders.length+(path.length?1:0);
+ return `<footer><button class="btn v" data-a="valid" ${path.length?'':'disabled'}>Valider mon choix</button><button class="btn c" data-a="order">Commander${n?` (${n})`:''}</button></footer>`}
+
+function render(){
+ const A=document.getElementById('app');
+ if(view==='menu'){
+  const n=nodeAt(path),leaf=path.length&&!n.children.length;
+  A.innerHTML=`<header>${path.length?'<button class="ib" data-a="back" aria-label="Retour">←</button>':''}<h1>${path.length?E(n.title):"Que prendrez-vous ?"}<small>Personne ${person}${path.length?' · '+E(titles(path).join(' › ')):''}</small></h1><button class="ib" data-a="settings" aria-label="Réglages">⚙️</button></header>
+  <main>${leaf?`<div class="sel">${tile(n)}</div><p class="hint" style="text-align:center">Votre choix est prêt. Validez pour passer à la personne suivante.</p>`
+   :(n.children.length?`<div class="grid">${n.children.map(c=>tile(c)).join('')}</div>`:`<p class="hint">Rien ici pour l'instant. Ajoutez des photos dans les réglages ⚙️.</p>`)}</main>${footer()}`;
+ }else if(view==='recap'){
+  A.innerHTML=`<header><button class="ib" data-a="tomenu" aria-label="Retour">←</button><h1>Récapitulatif<small>${orders.length} choix</small></h1></header>
+  <main>${orders.length?orders.map((o,i)=>`<div class="row"><div><b>Personne ${o.p}</b>${E(o.labels.join(' › '))}</div><button class="btn g" data-a="modif" data-i="${i}">Modifier</button><button class="btn d" data-a="supp" data-i="${i}">Supprimer</button></div>`).join(''):'<p class="hint">Aucun choix pour l\'instant.</p>'}
+  ${msg?`<p class="hint" style="color:var(--ac)">${E(msg)}</p>`:''}</main>
+  <footer><button class="btn g" data-a="tomenu">+ Ajouter une personne</button><button class="btn c" data-a="send" ${orders.length?'':'disabled'}>Envoyer la commande</button></footer>`;
+ }else if(view==='done'){
+  A.innerHTML=`<main class="center"><h2>Commande envoyée 🍹</h2><p class="hint">À table !</p><button class="btn v" style="max-width:320px" data-a="reset">Nouvelle commande</button></main>`;
+ }else{
+  const n=nodeAt(sp);
+  A.innerHTML=`<header>${sp.length?'<button class="ib" data-a="sback" aria-label="Retour">←</button>':''}<h1>Réglages<small>Touchez une photo pour voir ce qu'elle ouvre</small></h1><button class="ib" data-a="close" aria-label="Fermer">✕</button></header>
+  <main><div class="crumb">${sp.length?E(titles(sp).join(' › ')):'Menu principal'}</div>
+  <div class="grid">${n.children.map(c=>tile(c,`<div class="tb"><button data-a="edit" data-id="${c.id}" aria-label="Modifier">✎</button><button data-a="del" data-id="${c.id}" aria-label="Supprimer">🗑</button></div>`)).join('')}<div class="tile add" data-a="add">+ Ajouter ici</div></div>
+  ${sp.length?'':`<div class="box"><h2>Notification sur mon téléphone</h2><p class="hint">Installez l'app gratuite ntfy sur votre téléphone et abonnez-vous à un nom secret. Saisissez le même nom ici.</p><input type="text" id="topic" value="${E(S.topic)}" placeholder="ex : apero-geoffrey-7x92k" autocapitalize="off" autocomplete="off"><div class="acts"><button class="btn v" data-a="savetopic">Enregistrer</button><button class="btn g" data-a="test">Envoyer un test</button></div></div>
+  <div class="box"><h2>Sauvegarde</h2><p class="hint">Les photos sont stockées sur cet appareil. Exportez une copie de temps en temps.</p><div class="acts"><button class="btn g" data-a="export">Exporter</button><button class="btn g" data-a="import">Importer</button></div><input type="file" id="imp" accept="application/json" hidden></div>`}</main>
+  ${form?`<div class="modal"><div><h2 style="margin:0 0 4px">${form.id?'Modifier':'Ajouter'}</h2><label for="ft">Titre</label><input type="text" id="ft" value="${E(form.title)}" placeholder="ex : Coca"><label>Photo</label><input type="file" id="ff" accept="image/*">${form.img?`<img src="${form.img}" alt="">`:''}<div class="acts"><button class="btn g" data-a="fcancel">Annuler</button><button class="btn v" data-a="fsave">Enregistrer</button></div></div></div>`:''}`;
+ }
+}
+
+function resize(file,cb){
+ const r=new FileReader();
+ r.onload=()=>{const im=new Image();im.onload=()=>{const m=520,k=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.8))};im.src=r.result};
+ r.readAsDataURL(file)}
+
+function pushOrder(){orders.push({p:person,labels:titles(path)});person=Math.max(...orders.map(o=>o.p))+1;path=[]}
+
+async function send(){
+ if(!S.topic){msg="Renseignez d'abord votre nom de notification dans les réglages ⚙️.";return render()}
+ const body=orders.map(o=>`Personne ${o.p} : ${o.labels.join(' > ')}`).join('\n');
+ try{
+  const r=await fetch('https://ntfy.sh/'+encodeURIComponent(S.topic),{method:'POST',body,headers:{Title:'Commande apero'}});
+  if(!r.ok)throw 0;view='done';msg='';
+ }catch(e){msg="L'envoi a échoué. Vérifiez la connexion et réessayez."}
+ render()}
+
+document.addEventListener('click',async e=>{
+ const t=e.target.closest('[data-a]');if(!t)return;
+ const a=t.dataset.a,id=t.dataset.id,i=+t.dataset.i;
+ if(a==='open'){
+  if(view==='menu'){path.push(id)}else sp.push(id);
+ }else if(a==='back')path.pop();
+ else if(a==='valid'){pushOrder();toast('Choix validé · à la personne suivante')}
+ else if(a==='order'){if(path.length)pushOrder();msg='';if(!orders.length)return toast("Aucun choix pour l'instant");view='recap'}
+ else if(a==='tomenu')view='menu';
+ else if(a==='modif'){person=orders[i].p;orders.splice(i,1);path=[];view='menu'}
+ else if(a==='supp')orders.splice(i,1);
+ else if(a==='send')return send();
+ else if(a==='reset'){orders=[];person=1;path=[];view='menu'}
+ else if(a==='settings'){sp=[];view='settings'}
+ else if(a==='close'){path=[];view='menu'}
+ else if(a==='sback')sp.pop();
+ else if(a==='add')form={id:null,title:'',img:''};
+ else if(a==='edit'){const c=nodeAt(sp).children.find(c=>c.id===id);form={id,title:c.title,img:c.img}}
+ else if(a==='del'){if(confirm('Supprimer cet élément et tout ce qu\'il contient ?')){const p=nodeAt(sp);p.children=p.children.filter(c=>c.id!==id);save()}}
+ else if(a==='fcancel')form=null;
+ else if(a==='fsave'){const ti=document.getElementById('ft').value.trim();if(!ti)return toast('Donnez un titre');
+  const p=nodeAt(sp);if(form.id){const c=p.children.find(c=>c.id===form.id);c.title=ti;c.img=form.img}else p.children.push({id:uid(),title:ti,img:form.img,children:[]});
+  form=null;save()}
+ else if(a==='savetopic'){S.topic=document.getElementById('topic').value.trim();save();return toast('Enregistré')}
+ else if(a==='test'){S.topic=document.getElementById('topic').value.trim();save();if(!S.topic)return toast('Saisissez un nom');
+  try{const r=await fetch('https://ntfy.sh/'+encodeURIComponent(S.topic),{method:'POST',body:'Test depuis le menu apéro',headers:{Title:'Test'}});toast(r.ok?'Test envoyé':'Échec')}catch(x){toast('Échec')}return}
+ else if(a==='export'){const b=new Blob([JSON.stringify(S)],{type:'application/json'});const l=document.createElement('a');l.href=URL.createObjectURL(b);l.download='menu-apero.json';l.click();return}
+ else if(a==='import')return document.getElementById('imp').click();
+ render()});
+
+document.addEventListener('change',e=>{
+ if(e.target.id==='ff'&&e.target.files[0]){form.title=document.getElementById('ft').value;resize(e.target.files[0],d=>{form.img=d;render()})}
+ if(e.target.id==='imp'&&e.target.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.root)throw 0;S=d;save();sp=[];render();toast('Importé')}catch(x){toast('Fichier invalide')}};r.readAsText(e.target.files[0])}
+});
+render();
+</script>
+</body>
+</html>
