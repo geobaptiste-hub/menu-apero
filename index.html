@@ -67,9 +67,18 @@ const seed=()=>({topic:'',root:[
  mk('Alcools',[mk('Pastis',[mk('Avec glaçons'),mk('Sans glaçons')]),mk('Vin rouge'),mk('Vin blanc')]),
  mk('Sans alcool',[mk('Coca',[mk('Frais'),mk('Avec verre')]),mk("Jus d'orange",[mk('Frais'),mk('Avec verre')]),mk('Eau',[mk('Plate'),mk('Gazeuse')])]),
  mk('Accompagnements',[mk('Cacahuètes'),mk('Chips'),mk('Olives')])]});
-let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
-if(!S||!S.root)S=seed();
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){alert("Stockage plein : supprimez des photos ou exportez une sauvegarde.")}};
+let S=seed(),db;
+const full=()=>alert("Impossible d'enregistrer : stockage plein ou bloqué. Exportez une sauvegarde.");
+const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('menu-apero',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const save=()=>{try{const tx=db.transaction('kv','readwrite');tx.objectStore('kv').put(S,'data');tx.onerror=full}catch(e){full()}};
+async function init(){
+ try{db=await idb();
+  const v=await new Promise(r=>{const q=db.transaction('kv').objectStore('kv').get('data');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});
+  if(v&&v.root)S=v;
+  else{try{const o=JSON.parse(localStorage.getItem(K));if(o&&o.root){S=o;save()}}catch(e){}}
+ }catch(e){}
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+ render()}
 
 let view='menu',path=[],sp=[],orders=[],person=1,form=null,msg='';
 const nodeAt=p=>{let n={children:S.root};for(const id of p)n=n.children.find(c=>c.id===id);return n};
@@ -108,7 +117,7 @@ function render(){
 
 function resize(file,cb){
  const r=new FileReader();
- r.onload=()=>{const im=new Image();im.onload=()=>{const m=520,k=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.8))};im.src=r.result};
+ r.onload=()=>{const im=new Image();im.onload=()=>{const m=480,k=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.75))};im.src=r.result};
  r.readAsDataURL(file)}
 
 function pushOrder(){orders.push({p:person,labels:titles(path)});person=Math.max(...orders.map(o=>o.p))+1;path=[]}
@@ -156,7 +165,7 @@ document.addEventListener('change',e=>{
  if(e.target.id==='ff'&&e.target.files[0]){form.title=document.getElementById('ft').value;resize(e.target.files[0],d=>{form.img=d;render()})}
  if(e.target.id==='imp'&&e.target.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.root)throw 0;S=d;save();sp=[];render();toast('Importé')}catch(x){toast('Fichier invalide')}};r.readAsText(e.target.files[0])}
 });
-render();
+init();
 </script>
 </body>
 </html>
